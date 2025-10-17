@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scratch & Win - Golden Fireworks Edition</title>
+<style>
+  body {
+    margin:0;
+    font-family:'Poppins',sans-serif;
+    background: radial-gradient(circle at bottom,#000010,#1a0030,#2a0033);
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    overflow:hidden;
+  }
+
+  .greet {
+    width:90%;
+    max-width:400px;
+    background:linear-gradient(135deg,#ffef9f,#ffc107);
+    border-radius:20px;
+    padding:25px;
+    text-align:center;
+    box-shadow:0 0 40px rgba(255,215,0,0.6);
+    z-index:10;
+  }
+
+  .greet img {width:300px;height:150px;margin-bottom:10px;}
+  .greet h1 {color:#b30000;text-shadow:0 0 15px #fff, 0 0 40px gold;}
+  .greet p {color:#442200;font-weight:bold;}
+
+  .card {
+    position:relative;
+    margin:15px auto 0;
+    width:250px;
+    height:100px;
+    background:#005f99;
+    border-radius:10px;
+    color:#fff;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:22px;
+    font-weight:bold;
+    box-shadow:0 0 20px rgba(255,255,255,0.5);
+    overflow:hidden;
+    cursor:pointer;
+  }
+
+  canvas {
+    position:absolute;
+    top:0; left:0;
+    width:100%; height:100%;
+    border-radius:10px;
+  }
+
+  /* instruction text */
+  .scratch-text {
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    color:#222;
+    font-weight:bold;
+    font-size:16px;
+    background:rgba(255,255,255,0.7);
+    padding:5px 10px;
+    border-radius:10px;
+    box-shadow:0 0 10px gold;
+    animation:blink 1s infinite;
+    z-index:5;
+  }
+
+  @keyframes blink {
+    0%,100%{opacity:1;}
+    50%{opacity:0.4;}
+  }
+
+  /* sparks */
+  .spark {
+    position:absolute;
+    width:6px; height:6px;
+    border-radius:50%;
+    pointer-events:none;
+    animation:spark 0.7s linear forwards;
+  }
+  @keyframes spark {
+    0% {transform:scale(1); opacity:1;}
+    100% {transform:scale(4) translateY(-30px); opacity:0;}
+  }
+
+  /* paper pieces */
+  .piece {
+    position:absolute;
+    width:8px; height:8px;
+    background:#e0e0e0;
+    border-radius:2px;
+    opacity:0.9;
+    pointer-events:none;
+    animation:fly 1.5s ease-out forwards;
+  }
+  @keyframes fly {
+    0% {transform:translateY(0) scale(1); opacity:1;}
+    100% {transform:translate(
+      calc(-60px + 120px * var(--randX)),
+      calc(60px + 200px * var(--randY))
+    ) rotate(720deg) scale(0.3); opacity:0;}
+  }
+
+  /* fireworks explosion - GOLD BIG */
+  .firework {
+    position:absolute;
+    width:10px; height:10px;
+    border-radius:50%;
+    pointer-events:none;
+    animation:explode 2s ease-out forwards;
+  }
+  @keyframes explode {
+    0% {transform:translate(0,0) scale(1);opacity:1;}
+    100% {transform:translate(
+      calc(-200px + 400px * var(--x)),
+      calc(-200px + 400px * var(--y))
+    ) scale(0.3);opacity:0;}
+  }
+
+  /* tail effect for fireworks */
+  .trail {
+    position:absolute;
+    width:2px; height:20px;
+    background:linear-gradient(to bottom, gold, transparent);
+    border-radius:2px;
+    opacity:0.7;
+    animation:rise 1s ease-out forwards;
+  }
+  @keyframes rise {
+    0% {transform:translateY(0); opacity:1;}
+    100% {transform:translateY(-250px); opacity:0;}
+  }
+
+</style>
+</head>
+<body>
+
+<div class="greet">
+  <img src="images/cadpoint kumbakonam logo (1) (3).png" alt="Logo">
+  <h1>🎆 Happy Diwali in Advance! 🎆</h1>
+  <p>Wishing you joy, light, and golden success!</p>
+  <p>Celebrate this Diwali with sparkle & learning!</p>
+  <p>Scratch below for your surprise offer 🎁</p>
+
+  <div class="card">
+    <span>🎁 20% OFFER 🎁</span>
+    <canvas id="scratchCanvas"></canvas>
+    <div class="scratch-text">👉 Scratch the card 🎨</div>
+  </div>
+</div>
+
+<script>
+const canvas=document.getElementById('scratchCanvas');
+const ctx=canvas.getContext('2d');
+canvas.width=canvas.offsetWidth;
+canvas.height=canvas.offsetHeight;
+const hint=document.querySelector('.scratch-text');
+
+// Golden paper overlay
+let paper=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+paper.addColorStop(0,"#d4af37");
+paper.addColorStop(0.5,"#b8860b");
+paper.addColorStop(1,"#ffd700");
+ctx.fillStyle=paper;
+ctx.fillRect(0,0,canvas.width,canvas.height);
+
+ctx.globalCompositeOperation='destination-out';
+
+let drawing=false;
+
+function createSpark(x,y){
+  for(let i=0;i<5;i++){
+    const spark=document.createElement('div');
+    spark.classList.add('spark');
+    spark.style.left=x+(Math.random()*30-15)+'px';
+    spark.style.top=y+(Math.random()*30-15)+'px';
+    const hue=45+Math.random()*15; // gold tones
+    spark.style.background=`radial-gradient(circle, hsl(${hue},100%,70%), transparent)`;
+    document.body.appendChild(spark);
+    setTimeout(()=>spark.remove(),700);
+  }
+}
+
+function createPaperPieces(x,y){
+  for(let i=0;i<10;i++){
+    const piece=document.createElement('div');
+    piece.classList.add('piece');
+    piece.style.left=x+'px';
+    piece.style.top=y+'px';
+    piece.style.setProperty('--randX',Math.random());
+    piece.style.setProperty('--randY',Math.random());
+    document.body.appendChild(piece);
+    setTimeout(()=>piece.remove(),1500);
+  }
+}
+
+// golden fireworks
+function createFirework(){
+  const cx=Math.random()*window.innerWidth;
+  const cy=Math.random()*window.innerHeight*0.5;
+
+  // rising tail
+  const tail=document.createElement('div');
+  tail.classList.add('trail');
+  tail.style.left=cx+'px';
+  tail.style.top=window.innerHeight+'px';
+  document.body.appendChild(tail);
+  setTimeout(()=>tail.remove(),1000);
+
+  // after tail rise -> explode
+  setTimeout(()=>{
+    for(let i=0;i<60;i++){
+      const fw=document.createElement('div');
+      fw.classList.add('firework');
+      fw.style.left=cx+'px';
+      fw.style.top=cy+'px';
+      fw.style.setProperty('--x',Math.random());
+      fw.style.setProperty('--y',Math.random());
+      fw.style.background=`radial-gradient(circle, gold, rgba(255,255,0,0.3))`;
+      document.body.appendChild(fw);
+      setTimeout(()=>fw.remove(),2000);
+    }
+  },800);
+}
+
+function draw(e){
+  if(!drawing) return;
+  hint.style.display='none'; // hide "scratch here" when user starts scratching
+  const rect=canvas.getBoundingClientRect();
+  const x=e.clientX-rect.left;
+  const y=e.clientY-rect.top;
+  ctx.beginPath();
+  ctx.arc(x,y,15,0,Math.PI*2);
+  ctx.fill();
+
+  createSpark(e.clientX,e.clientY);
+  createPaperPieces(e.clientX,e.clientY);
+  if(Math.random()>0.93){createFirework();}
+}
+
+canvas.addEventListener('mousedown',()=>drawing=true);
+canvas.addEventListener('mouseup',()=>drawing=false);
+canvas.addEventListener('mouseleave',()=>drawing=false);
+canvas.addEventListener('mousemove',draw);
+
+// touch
+canvas.addEventListener('touchstart',(e)=>{
+  drawing=true;
+  draw(e.touches[0]);
+});
+canvas.addEventListener('touchmove',(e)=>{
+  draw(e.touches[0]);
+  e.preventDefault();
+});
+canvas.addEventListener('touchend',()=>drawing=false);
+
+// reveal check
+function checkReveal(){
+  const imageData=ctx.getImageData(0,0,canvas.width,canvas.height);
+  let total=imageData.data.length/4;
+  let count=0;
+  for(let i=3;i<imageData.data.length;i+=4){if(imageData.data[i]===0) count++;}
+  if(count/total > 0.35){
+    canvas.style.transition='opacity 1s';
+    canvas.style.opacity='0';
+    setTimeout(()=>canvas.style.display='none',1000);
+    clearInterval(revealInterval);
+    // huge fireworks finale
+    for(let j=0;j<10;j++){setTimeout(createFirework, j*400);}
+  }
+}
+const revealInterval=setInterval(checkReveal,300);
+</script>
+
+</body>
+</html>
